@@ -1,0 +1,3 @@
+## 2026-06-14 - Memoizing React Context Provider Values
+**Learning:** When moving operations like `array.reduce()` into a global Context Provider and memoizing the provider's `value` with `useMemo`, you must strictly wrap every single function exposed by the context (e.g., `addToCart`, `toggleWishlist`) in `useCallback`. If you don't, either the `useMemo` will invalidate on every render (defeating the performance optimization) or you will introduce `react-hooks/exhaustive-deps` linting errors that break the build.
+**Action:** Always wrap all exported context functions in `useCallback` and list them explicitly in the `useMemo` dependency array when optimizing `AppContext.tsx` or similar centralized state stores.
