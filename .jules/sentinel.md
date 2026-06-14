@@ -1,0 +1,4 @@
+## 2024-06-14 - Authorization Bypass in Admin Notify Endpoint
+**Vulnerability:** The `/api/admin/notify` route lacked any form of authorization checks, allowing any unauthenticated or unauthorized user to send broadcasts and notifications acting as an admin.
+**Learning:** `middleware.ts` in Next.js is often used for authentication (validating tokens) but is typically inadequate for authorization (verifying specific roles, like 'admin', against dynamic lists such as `NEXT_PUBLIC_ADMIN_EMAILS`) unless specifically architected to do so. In this app, `middleware.ts` only protected `/api` routes by ensuring *any* valid token existed.
+**Prevention:** Admin endpoints must explicitly perform authorization checks inside the route handler by decoding the auth token and validating the user's role/email against an allowed list before executing sensitive operations. Fail securely with 401 or 403 status codes.
