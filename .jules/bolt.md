@@ -1,0 +1,3 @@
+## 2024-06-15 - React Context Performance Boilerplate
+**Learning:** In a highly interactive e-commerce app where global state changes frequently, omitting `useMemo` on the main `AppContext` provider and `useCallback` on its methods triggers cascading, unnecessary re-renders across all consumer components. Furthermore, repeatedly computing derived state (like `cartCount`) in multiple components introduces redundant processing.
+**Action:** Always wrap context provider values in `useMemo`, wrap handler methods in `useCallback`, and centralize memoization of derived state (like array reductions) directly within the context rather than leaving it to individual consuming components.
