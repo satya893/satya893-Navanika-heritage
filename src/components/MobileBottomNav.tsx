@@ -4,12 +4,9 @@ import React from 'react';
 import { Home, LayoutGrid, Package, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useApp } from '../context/AppContext';
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
-  const { cart, setIsCartOpen } = useApp();
-  const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   const navItems = [
     { label: 'Home', icon: Home, path: '/' },
