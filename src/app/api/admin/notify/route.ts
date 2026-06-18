@@ -1,8 +1,31 @@
 import { NextResponse } from 'next/server';
-import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer } from '@/lib/firebase-admin';
+import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer, verifyAuthToken } from '@/lib/firebase-admin';
 
 export async function POST(request: Request) {
   try {
+    // SECURITY: Verify authorization explicitly (middleware only checks authentication)
+    const authHeader = request.headers.get('authorization');
+    const token = authHeader?.replace('Bearer ', '');
+
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    let decodedToken;
+    try {
+      decodedToken = await verifyAuthToken(token);
+    } catch {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    }
+
+    const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(',').map(email => email.trim().toLowerCase()) || [];
+    const userEmail = decodedToken.email?.toLowerCase();
+
+    if (!userEmail || !adminEmails.includes(userEmail)) {
+      console.warn(`[SECURITY] Blocked unauthorized admin access attempt by ${userEmail || 'unknown'}`);
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
     const { type, userId, notification } = await request.json();
 
     if (type === 'broadcast') {
