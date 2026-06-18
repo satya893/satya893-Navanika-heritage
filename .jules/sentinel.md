@@ -1,0 +1,4 @@
+## 2025-06-18 - [CRITICAL] Privilege Escalation in Admin Notification Endpoint
+**Vulnerability:** The `/api/admin/notify` endpoint lacked explicit authorization checks within the route handler. It relied solely on Next.js `middleware.ts` which only verified token validity (authentication), not user roles or permissions (authorization). Any authenticated user could send notifications, including broadcast messages, as if they were an admin.
+**Learning:** In Next.js architectures where `middleware.ts` is used generally for authentication across paths, authorization specifically restricting access based on user roles/emails must still be explicitly performed inside each restricted API route handler.
+**Prevention:** Always extract and decode the auth token explicitly within admin/privileged API routes and verify the user's identifier (e.g., email or role) against allowed admin values (e.g., `NEXT_PUBLIC_ADMIN_EMAILS`) before processing the request.
