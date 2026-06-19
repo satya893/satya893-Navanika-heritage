@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -10,6 +10,7 @@ interface AppContextType {
   user: User | null;
   userData: any | null;
   cart: any[];
+  cartCount: number;
   wishlist: any[];
   isAuthOpen: boolean;
   setIsAuthOpen: (open: boolean) => void;
@@ -179,6 +180,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   };
 
 
+  const cartCount = useMemo(() => cart.reduce((acc, item) => acc + (item.quantity ?? 1), 0), [cart]);
+
   const toggleWishlist = async (product: Product) => {
     if (user) {
       const wishlistRef = doc(db, 'users', user.uid, 'wishlist', product.id);
@@ -218,7 +221,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      user, userData, cart, wishlist,
+      user, userData, cart, cartCount, wishlist,
       isAuthOpen, setIsAuthOpen,
       isCartOpen, setIsCartOpen,
       isWishlistOpen, setIsWishlistOpen,
