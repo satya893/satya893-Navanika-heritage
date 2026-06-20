@@ -60,7 +60,7 @@ export default function CheckoutPage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          items: cart.map(item => ({ price: item.price, quantity: item.quantity })), 
+          items: cart.map(item => ({ price: item.price, quantity: item.quantity ?? 1 })),
           pincode: shipping.pincode 
         })
       });
@@ -82,7 +82,7 @@ export default function CheckoutPage() {
   const walletCredit = useWallet ? Math.min(walletBalance, totals.total) : 0;
   const remainingTotal = totals.total - walletCredit;
 
-  const subtotal = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = cart.reduce((acc, item) => acc + item.price * (item.quantity ?? 1), 0);
   const stepIndex = step === 'UPI_Verification' ? 2 : STEPS.indexOf(step as any);
 
   useEffect(() => {
@@ -193,7 +193,7 @@ export default function CheckoutPage() {
         productId: item.productId || item.id,
         name: item.name,
         price: item.price,
-        quantity: item.quantity,
+        quantity: item.quantity ?? 1,
         image: item.image,
         size: item.size,
       }));
@@ -280,7 +280,7 @@ export default function CheckoutPage() {
         productId: item.productId || item.id,
         name: item.name,
         price: item.price,
-        quantity: item.quantity,
+        quantity: item.quantity ?? 1,
         image: item.image,
         size: item.size,
       }));
@@ -382,7 +382,7 @@ export default function CheckoutPage() {
 
                 name: item.name,
                 price: item.price,
-                quantity: item.quantity,
+                quantity: item.quantity ?? 1,
                 image: item.image,
                 size: item.size,
               }));
@@ -616,10 +616,10 @@ export default function CheckoutPage() {
                     <div className="flex-1 py-1">
                       <h4 className="font-serif text-brand-blue dark:text-brand-beige text-lg">{item.name}</h4>
                       <p className="text-brand-blue/40 dark:text-brand-beige/40 text-[9px] uppercase tracking-widest font-bold mt-1">
-                        ₹{item.price.toLocaleString('en-IN')} × {item.quantity}
+                        ₹{item.price.toLocaleString('en-IN')} × {item.quantity ?? 1}
                         {item.size && <span className="ml-3 text-brand-gold">Size: {item.size}</span>}
                       </p>
-                      <p className="font-serif text-brand-blue dark:text-brand-beige mt-2 text-xl">₹{(item.price * item.quantity).toLocaleString('en-IN')}</p>
+                      <p className="font-serif text-brand-blue dark:text-brand-beige mt-2 text-xl">₹{(item.price * (item.quantity ?? 1)).toLocaleString('en-IN')}</p>
                     </div>
                   </div>
                 ))}
