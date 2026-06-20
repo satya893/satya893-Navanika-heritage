@@ -1,8 +1,31 @@
 import { NextResponse } from 'next/server';
-import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer } from '@/lib/firebase-admin';
+import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer, verifyAuthToken } from '@/lib/firebase-admin';
 
 export async function POST(request: Request) {
   try {
+    // Extract and verify auth token
+    const token = request.headers.get('authorization')?.replace('Bearer ', '') ||
+                  request.headers.get('cookie')?.split('; ').find(row => row.startsWith('token='))?.split('=')[1] ||
+                  request.headers.get('cookie')?.split('; ').find(row => row.startsWith('auth-token='))?.split('=')[1];
+
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized: Missing token' }, { status: 401 });
+    }
+
+    let decodedToken;
+    try {
+      decodedToken = await verifyAuthToken(token);
+    } catch (error) {
+      return NextResponse.json({ error: 'Unauthorized: Invalid token' }, { status: 401 });
+    }
+
+    const userEmail = decodedToken.email?.toLowerCase();
+    const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(',').map(email => email.trim().toLowerCase()) || [];
+
+    if (!userEmail || !adminEmails.includes(userEmail)) {
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
     const { type, userId, notification } = await request.json();
 
     if (type === 'broadcast') {
@@ -41,8 +64,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: 'Invalid notification type' }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Notification API Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to send notification' }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to send notification' },
+      { status: 500 }
+    );
   }
 }
