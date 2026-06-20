@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo, ReactNode } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -10,6 +10,7 @@ interface AppContextType {
   user: User | null;
   userData: any | null;
   cart: any[];
+  cartCount: number;
   wishlist: any[];
   isAuthOpen: boolean;
   setIsAuthOpen: (open: boolean) => void;
@@ -48,6 +49,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const [isDarkMode, setIsDarkMode] = useState(false);
   const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(',').map(email => email.trim().toLowerCase()) || [];
+
+  // ⚡ Bolt Performance Optimization
+  // What: Memoize cartCount calculation
+  // Why: Prevents redundant O(n) .reduce() calculations on every render across multiple components (GlobalLayout, MobileBottomNav).
+  // Impact: Reduces CPU cycles during render passes when the cart hasn't changed.
+  const cartCount = useMemo(() => {
+    return cart.reduce((acc, item) => acc + (item.quantity ?? 1), 0);
+  }, [cart]);
 
   useEffect(() => {
     // Initial theme and guest data setup
@@ -218,7 +227,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{
-      user, userData, cart, wishlist,
+      user, userData, cart, cartCount, wishlist,
       isAuthOpen, setIsAuthOpen,
       isCartOpen, setIsCartOpen,
       isWishlistOpen, setIsWishlistOpen,

@@ -15,7 +15,7 @@ interface CartProps {
 }
 
 export default function Cart({ isOpen, onClose, user, cart, onCheckout }: CartProps) {
-  const total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+  const total = cart.reduce((acc, item) => acc + (item.price * (item.quantity ?? 1)), 0);
 
   const updateQuantity = async (itemId: string, delta: number) => {
     if (!user) return;
@@ -94,10 +94,10 @@ export default function Cart({ isOpen, onClose, user, cart, onCheckout }: CartPr
                     <div className="flex justify-between items-center">
                       <div className="flex items-center bg-brand-blue/5 dark:bg-white/5 border border-brand-blue/10 dark:border-white/10 rounded-full p-1">
                         <button onClick={() => updateQuantity(item.id, -1)} className="p-1 text-brand-blue/40 dark:text-brand-beige/40 hover:text-brand-blue dark:hover:text-brand-beige"><Minus size={12} /></button>
-                        <span className="w-8 text-center text-xs font-bold text-brand-blue dark:text-brand-beige">{item.quantity}</span>
+                        <span className="w-8 text-center text-xs font-bold text-brand-blue dark:text-brand-beige">{item.quantity ?? 1}</span>
                         <button onClick={() => updateQuantity(item.id, 1)} className="p-1 text-brand-blue/40 dark:text-brand-beige/40 hover:text-brand-blue dark:hover:text-brand-beige"><Plus size={12} /></button>
                       </div>
-                      <p className="font-serif text-lg text-brand-blue dark:text-brand-beige">${(item.price * item.quantity).toFixed(2)}</p>
+                      <p className="font-serif text-lg text-brand-blue dark:text-brand-beige">${(item.price * (item.quantity ?? 1)).toFixed(2)}</p>
                     </div>
                   </div>
                 </div>
