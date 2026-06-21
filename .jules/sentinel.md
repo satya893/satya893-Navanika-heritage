@@ -1,0 +1,4 @@
+## 2024-06-21 - Authorization Bypass in Admin Notification Endpoint
+**Vulnerability:** The `/api/admin/notify` endpoint lacked an explicit authorization check inside the route handler. While `middleware.ts` might verify authentication, it does not check admin privileges, allowing any authenticated user to hit the admin notification endpoint.
+**Learning:** In Next.js applications, relying solely on `middleware.ts` for authentication is insufficient for admin-only endpoints. If `middleware.ts` merely verifies a token exists but doesn't check specific claims (like an admin email), an authorization check must be explicitly written in the route handler.
+**Prevention:** For admin endpoints, always extract the token, decode it, and explicitly verify the user's identity against the allowed admin list (e.g., checking the decoded token's email against `NEXT_PUBLIC_ADMIN_EMAILS`) directly within the route handler.
