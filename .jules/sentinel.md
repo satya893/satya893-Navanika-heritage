@@ -1,0 +1,4 @@
+## 2025-06-22 - Admin Endpoint Missing Privilege Verification
+**Vulnerability:** Admin endpoints (like `/api/admin/notify`) only had basic auth checking via Next.js `middleware.ts` which does not differentiate between standard users and admins, allowing standard users to access admin-level operations.
+**Learning:** Next.js `middleware.ts` is often used for simple token validation but cannot easily access the database to check roles. Developers assume `middleware.ts` protects everything under `/admin`, but it only ensures the user is logged in, not that they have admin rights.
+**Prevention:** Always verify authorization explicitly inside admin route handlers by extracting the token, decoding it, and checking the user's role/email against a trusted source (like `NEXT_PUBLIC_ADMIN_EMAILS`) before processing the request.
