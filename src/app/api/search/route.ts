@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limit = parseInt(searchParams.get('limit') || '0');
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -37,9 +38,19 @@ export async function GET(request: Request) {
       );
     }
 
+    // What: Slice the results array if a limit is provided
+    // Why: The frontend explicitly sends a `limit=5` parameter for auto-suggestions, but it was being ignored.
+    // Impact: Reduces payload size and network bandwidth for autocomplete requests, which fire on every keystroke, leading to faster response times.
+    if (limit > 0) {
+      results = results.slice(0, limit);
+    }
+
     return NextResponse.json(results);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Search API Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    );
   }
 }
