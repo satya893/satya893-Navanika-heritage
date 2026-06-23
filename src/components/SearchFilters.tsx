@@ -29,7 +29,11 @@ export default function SearchFilters({ onSearch, setIsSearching }: SearchFilter
           console.error('Suggestions fetch failed:', error);
         }
       };
-      const timer = setTimeout(fetchSuggestions, 300);
+
+      // What: Increase debounce timeout for auto-suggestions from 300ms to 500ms
+      // Why: Reduces unnecessary API calls while user is actively typing, lowering backend load and preventing race conditions
+      // Impact: Significantly decreases the number of queries fired for fast typists
+      const timer = setTimeout(fetchSuggestions, 500);
       return () => clearTimeout(timer);
     } else {
       setSuggestions([]);

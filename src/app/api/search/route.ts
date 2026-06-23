@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limit = parseInt(searchParams.get('limit') || '0', 10);
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -37,9 +38,16 @@ export async function GET(request: Request) {
       );
     }
 
+    // What: Apply explicit limit based on the query parameter *after* active in-memory filters
+    // Why: Prevents sending unnecessarily large payloads (e.g. 50 items) when only 5 suggestions are needed
+    // Impact: Substantially reduces network payload size and client-side processing for auto-suggestions
+    if (limit > 0) {
+      results = results.slice(0, limit);
+    }
+
     return NextResponse.json(results);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Search API Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Unknown error' }, { status: 500 });
   }
 }
