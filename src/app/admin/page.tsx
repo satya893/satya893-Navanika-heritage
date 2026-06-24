@@ -71,21 +71,32 @@ export default function AdminDashboard() {
   }, [hasAccess]);
 
   const fetchGiftCards = async () => {
-    const gcSnap = await getDocs(query(collection(db, 'giftCards'), orderBy('createdAt', 'desc')));
-    setGiftCards(gcSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+    // What: Batch independent Firestore queries using Promise.all
+    // Why: Previously, queries for gift cards and coupons were running sequentially, blocking each other.
+    // Impact: Reduces total network loading time to the duration of the longest query.
+    const [gcSnap, couponSnap] = await Promise.all([
+      getDocs(query(collection(db, 'giftCards'), orderBy('createdAt', 'desc'))),
+      getDocs(query(collection(db, 'coupons'), orderBy('createdAt', 'desc')))
+    ]);
     
-    const couponSnap = await getDocs(query(collection(db, 'coupons'), orderBy('createdAt', 'desc')));
+    setGiftCards(gcSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     setCoupons(couponSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
   };
 
   const fetchAdminData = async () => {
     try {
-      // Fetch recent orders
-      const ordersSnap = await getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(50)));
+      // What: Batch independent Firestore queries using Promise.all
+      // Why: Previously, queries for orders, products, and users were running sequentially, creating a network waterfall.
+      // Impact: Significantly reduces the time to fully load the admin dashboard.
+      const [ordersSnap, productsSnap, usersSnap] = await Promise.all([
+        getDocs(query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(50))),
+        getDocs(query(collection(db, 'products'))),
+        getDocs(query(collection(db, 'users')))
+      ]);
+
       setOrders(ordersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
 
       // Fetch products (fetch all for admin view)
-      const productsSnap = await getDocs(query(collection(db, 'products')));
       // Sort in JS: put items with createdAt first (newest), then the rest
       const fetchedProducts = productsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() as any }));
       fetchedProducts.sort((a, b) => {
@@ -97,7 +108,6 @@ export default function AdminDashboard() {
       setProducts(fetchedProducts);
 
       // Fetch users
-      const usersSnap = await getDocs(query(collection(db, 'users')));
       setUsers(usersSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
     } catch (error) {
       console.error("Error fetching admin data:", error);
