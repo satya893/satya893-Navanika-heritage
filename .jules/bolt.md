@@ -1,0 +1,3 @@
+## 2024-06-26 - In-Memory Search Filtering & Limit Application
+**Learning:** In the `/api/search` route, full-text search and complex price filtering are handled in-memory after fetching from Firestore due to database limitations. Database-level limit restrictions can only be safely applied if these specific in-memory filters are inactive.
+**Action:** When applying query limits in the `/api/search` route alongside active in-memory filters (like text search or price range), parse the `limit` query parameter and apply it to the final array using `.slice(0, limit)` to correctly reduce payload size.
