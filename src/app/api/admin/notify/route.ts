@@ -1,8 +1,33 @@
-import { NextResponse } from 'next/server';
-import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer } from '@/lib/firebase-admin';
+import { NextRequest, NextResponse } from 'next/server';
+import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer, verifyAuthToken } from '@/lib/firebase-admin';
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
+    // 🛡️ Admin Authorization Check
+    const token = request.headers.get('authorization')?.replace('Bearer ', '') ||
+                  request.cookies.get('token')?.value;
+
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    let decoded;
+    try {
+      decoded = await verifyAuthToken(token);
+    } catch {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    }
+
+    if (!decoded || !decoded.email) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+
+    const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(',').map(e => e.trim().toLowerCase()) || [];
+    if (!adminEmails.includes(decoded.email.toLowerCase())) {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
+    // 🛡️ End Authorization Check
+
     const { type, userId, notification } = await request.json();
 
     if (type === 'broadcast') {
@@ -41,8 +66,11 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: 'Invalid notification type' }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Notification API Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to send notification' }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Failed to send notification' },
+      { status: 500 }
+    );
   }
 }
