@@ -8,6 +8,8 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limitParam = searchParams.get('limit');
+    const limit = limitParam ? parseInt(limitParam, 10) : undefined;
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -37,9 +39,19 @@ export async function GET(request: Request) {
       );
     }
 
+    // What: Applying array slice to limit payload size before sending to client
+    // Why: To prevent sending hundreds of megabytes of unnecessary data across the network when only a few items are needed
+    // Impact: Reduces payload size for autocomplete search suggestions from O(N) to O(limit), significantly speeding up client response time
+    if (limit && limit > 0) {
+      results = results.slice(0, limit);
+    }
+
     return NextResponse.json(results);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Search API Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error instanceof Error) {
+      return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+    return NextResponse.json({ error: 'An unknown error occurred' }, { status: 500 });
   }
 }
