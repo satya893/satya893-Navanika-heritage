@@ -1,0 +1,4 @@
+## 2024-06-27 - Missing Authorization on Admin Notify Endpoint
+**Vulnerability:** The `/api/admin/notify` endpoint lacked explicit authorization checks, allowing any user (even unauthenticated) to send broadcast or targeted notifications and alert messages.
+**Learning:** Middleware alone is not enough if it doesn't adequately protect specific admin API routes, or if the logic requires fine-grained role checks (like verifying against `NEXT_PUBLIC_ADMIN_EMAILS`) that aren't enforced system-wide. Relying solely on `middleware.ts` for authentication is insufficient for admin-specific actions; endpoints must explicitly verify authorization inside the route handler to avoid privilege escalation vulnerabilities.
+**Prevention:** Always decode the auth token and check the user's email against `NEXT_PUBLIC_ADMIN_EMAILS` (or equivalent) inside admin endpoint route handlers, using a fail-closed security pattern (returning 401 or 403 when checks fail).
