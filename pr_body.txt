@@ -1,0 +1,5 @@
+🚨 Severity: CRITICAL
+💡 Vulnerability: Missing Explicit Authorization (Privilege Escalation) in `/api/admin/notify/route.ts`. The route handler previously relied on `middleware.ts` for protection, but middleware only validates authentication (a valid token exists). It does not verify authorization (that the token belongs to an admin). Any authenticated user could potentially trigger admin notifications or broadcast to all users.
+🎯 Impact: An attacker could spam users with arbitrary notifications, perform phishing, or cause confusion, directly impacting the integrity and reputation of the platform.
+🔧 Fix: Added explicit authorization logic inside the route handler by extracting the token, verifying it, and strictly checking that the decoded token's email matches one of the expected administrative emails defined in `NEXT_PUBLIC_ADMIN_EMAILS`. Changed the `Request` type to `NextRequest` to properly access cookies for fallback token retrieval.
+✅ Verification: Tested via unit and build pipelines, confirming `pnpm build` and `npx vitest run` pass.
