@@ -1,8 +1,47 @@
 import { NextResponse } from 'next/server';
-import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer } from '@/lib/firebase-admin';
+import { dbAdmin, sendUserNotificationAdmin, sendAdminNotificationServer, verifyAuthToken } from '@/lib/firebase-admin';
 
 export async function POST(request: Request) {
   try {
+    // SECURITY: Verify authorization token inside the route handler
+    const authHeader = request.headers.get('authorization');
+    const tokenCookie = request.headers.get('cookie')?.split('; ').find(row => row.startsWith('token='))?.split('=')[1];
+
+    const token = authHeader?.replace('Bearer ', '') || tokenCookie;
+
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    let decodedToken;
+    try {
+      decodedToken = await verifyAuthToken(token);
+    } catch (e) {
+      return NextResponse.json({ error: 'Invalid token' }, { status: 401 });
+    }
+
+    const email = decodedToken.email?.toLowerCase();
+    const uid = decodedToken.uid || decodedToken.sub || decodedToken.user_id;
+
+    if (!uid) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const adminEmails = process.env.NEXT_PUBLIC_ADMIN_EMAILS?.split(',').map(e => e.trim().toLowerCase()) || [];
+    let isAdmin = email ? adminEmails.includes(email) : false;
+
+    if (!isAdmin) {
+      const userDoc = await dbAdmin.collection('users').doc(uid).get();
+      if (userDoc.exists && userDoc.data()?.role === 'admin') {
+        isAdmin = true;
+      }
+    }
+
+    if (!isAdmin) {
+      console.error(`[SECURITY] Unauthorized admin access attempt by UID: ${uid}, Email: ${email}`);
+      return NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 });
+    }
+
     const { type, userId, notification } = await request.json();
 
     if (type === 'broadcast') {
@@ -41,8 +80,9 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: 'Invalid notification type' }, { status: 400 });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Notification API Error:', error);
-    return NextResponse.json({ error: error.message || 'Failed to send notification' }, { status: 500 });
+    const message = error instanceof Error ? error.message : 'Failed to send notification';
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }
