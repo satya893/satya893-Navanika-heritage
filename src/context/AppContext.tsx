@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useMemo, useCallback } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { collection, onSnapshot, query, doc, setDoc, deleteDoc, getDoc } from 'firebase/firestore';
 import { auth, db } from '../firebase';
@@ -135,7 +135,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const addToCart = async (product: Product, size?: string) => {
+  const addToCart = useCallback(async (product: Product, size?: string) => {
     const cartItemId = size ? `${product.id}_${size}` : product.id;
     
     if (user) {
@@ -176,10 +176,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem('navanika-cart', JSON.stringify(newCart));
     }
     setIsCartOpen(true);
-  };
+  }, [user, cart]);
 
 
-  const toggleWishlist = async (product: Product) => {
+  const toggleWishlist = useCallback(async (product: Product) => {
     if (user) {
       const wishlistRef = doc(db, 'users', user.uid, 'wishlist', product.id);
       const wishlistSnap = await getDoc(wishlistRef);
@@ -213,26 +213,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setWishlist(newWishlist);
       localStorage.setItem('navanika-wishlist', JSON.stringify(newWishlist));
     }
-  };
+  }, [user, wishlist]);
 
+
+  const toggleDarkMode = useCallback(() => {
+    const nextMode = !isDarkMode;
+    setIsDarkMode(nextMode);
+    localStorage.setItem('navanika-theme', nextMode ? 'dark' : 'light');
+  }, [isDarkMode]);
+
+  // What: Memoize the AppContext.Provider value object using useMemo.
+  // Why: Prevents unnecessary re-renders of all consuming components when the provider re-renders, unless specific state or dependencies change.
+  // Impact: Reduces React rendering workload, improving overall application performance by keeping consumer components from uselessly re-rendering.
+  const contextValue = useMemo(() => ({
+    user, userData, cart, wishlist,
+    isAuthOpen, setIsAuthOpen,
+    isCartOpen, setIsCartOpen,
+    isWishlistOpen, setIsWishlistOpen,
+    isChatOpen, setIsChatOpen,
+    isGenOpen, setIsGenOpen,
+    isModelingStudioOpen, setIsModelingStudioOpen,
+    selectedProductForStudio, setSelectedProductForStudio,
+    addToCart, toggleWishlist,
+    isDarkMode, toggleDarkMode
+  }), [
+    user, userData, cart, wishlist,
+    isAuthOpen, isCartOpen, isWishlistOpen, isChatOpen, isGenOpen, isModelingStudioOpen,
+    selectedProductForStudio, isDarkMode, addToCart, toggleWishlist, toggleDarkMode
+  ]);
 
   return (
-    <AppContext.Provider value={{
-      user, userData, cart, wishlist,
-      isAuthOpen, setIsAuthOpen,
-      isCartOpen, setIsCartOpen,
-      isWishlistOpen, setIsWishlistOpen,
-      isChatOpen, setIsChatOpen,
-      isGenOpen, setIsGenOpen,
-      isModelingStudioOpen, setIsModelingStudioOpen,
-      selectedProductForStudio, setSelectedProductForStudio,
-      addToCart, toggleWishlist,
-      isDarkMode, toggleDarkMode: () => {
-        const nextMode = !isDarkMode;
-        setIsDarkMode(nextMode);
-        localStorage.setItem('navanika-theme', nextMode ? 'dark' : 'light');
-      }
-    }}>
+    <AppContext.Provider value={contextValue}>
       {children}
     </AppContext.Provider>
   );
