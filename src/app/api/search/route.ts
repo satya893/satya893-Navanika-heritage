@@ -8,6 +8,7 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limit = searchParams.get('limit') ? parseInt(searchParams.get('limit') as string) : null;
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -35,6 +36,13 @@ export async function GET(request: Request) {
       results = results.filter((p: any) => 
         p.price >= minPrice && p.price <= maxPrice
       );
+    }
+
+    // What: Apply a dynamic limit to the search results if requested by the client.
+    // Why: Prevents sending massive payloads of products when the client only needs a few (e.g., auto-suggestions in SearchFilters).
+    // Impact: Significantly reduces response payload size and parsing time on the frontend, saving bandwidth and improving latency.
+    if (limit && limit > 0) {
+      results = results.slice(0, limit);
     }
 
     return NextResponse.json(results);
