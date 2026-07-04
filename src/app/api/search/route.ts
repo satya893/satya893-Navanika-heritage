@@ -8,6 +8,8 @@ export async function GET(request: Request) {
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limitParam = searchParams.get('limit');
+    const limit = limitParam ? parseInt(limitParam, 10) : undefined;
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -35,6 +37,13 @@ export async function GET(request: Request) {
       results = results.filter((p: any) => 
         p.price >= minPrice && p.price <= maxPrice
       );
+    }
+
+    // What: Apply limit to search results if explicitly provided
+    // Why: Reduces payload size sent to the client, especially for auto-suggestions fetching with limit=5
+    // Impact: Faster response times, less memory usage on client, and reduced network bandwidth
+    if (limit !== undefined && !isNaN(limit)) {
+      results = results.slice(0, limit);
     }
 
     return NextResponse.json(results);
