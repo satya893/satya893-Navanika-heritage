@@ -1,13 +1,15 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { dbAdmin } from '@/lib/firebase-admin';
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get('q')?.toLowerCase() || '';
     const category = searchParams.get('category');
     const minPrice = parseFloat(searchParams.get('minPrice') || '0');
     const maxPrice = parseFloat(searchParams.get('maxPrice') || 'Infinity');
+    const limitParam = searchParams.get('limit');
+    const limit = limitParam ? parseInt(limitParam, 10) : null;
 
     let productsQuery: any = dbAdmin.collection('products');
 
@@ -37,9 +39,19 @@ export async function GET(request: Request) {
       );
     }
 
+    // What: Apply limit to search results before sending payload
+    // Why: Prevents sending large amounts of unnecessary data to client for partial searches
+    // Impact: Reduces API payload size and client parsing overhead
+    if (limit) {
+      results = results.slice(0, limit);
+    }
+
     return NextResponse.json(results);
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('Search API Error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Unknown error' },
+      { status: 500 }
+    );
   }
 }
